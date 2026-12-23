@@ -1,0 +1,43 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Zkyyyds-Star/mooncutsub"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror InputError {
+  InvalidInput(Int32, String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Clip {
+  line : Int32
+  start_ms : Int32
+  end_ms : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Cue {
+  id : Int32
+  start_ms : Int32
+  end_ms : Int32
+  text : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Expected {
+  source_index : Int32
+  clip_index : Int32
+  start_ms : Int32
+  end_ms : Int32
+  clipped : Bool
+}
+
+// Type aliases
+
+// Traits
