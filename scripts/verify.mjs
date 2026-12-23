@@ -11,8 +11,8 @@ const entry = process.argv[2]
   : join(root, '_build/js/release/build/cmd/main/main.js');
 const originals = new Map();
 
-function inputs(name) {
-  return ['source.srt', 'keep.csv', 'edited.srt'].map(file => {
+function inputs(name, exportFile = 'edited.srt') {
+  return ['source.srt', 'keep.csv', exportFile].map(file => {
     const path = join(root, 'examples', name, file);
     if (!originals.has(path)) originals.set(path, readFileSync(path));
     return path;
@@ -29,10 +29,10 @@ function run(label, args, status) {
   return result.stdout;
 }
 
-function check(name, counts, expected) {
+function check(name, counts, expected, exportFile = 'edited.srt') {
   const totals = { matched: 0, missing: 0, extra: 0, shifted: 0, review: 0, ...counts };
   const exit = totals.missing + totals.extra + totals.shifted + totals.review ? 1 : 0;
-  const output = run(name, [...inputs(name), '--seconds', '--json'], exit);
+  const output = run(name, [...inputs(name, exportFile), '--seconds', '--json'], exit);
   const report = JSON.parse(output);
   assert.equal(report.schema, 'mooncutsub/v1', name);
   assert.ok(Array.isArray(report.findings), `${name}: missing findings array`);
@@ -50,7 +50,7 @@ function check(name, counts, expected) {
     unused.splice(index, 1);
   }
   assert.deepEqual(unused, [], `${name}: unexpected findings`);
-  console.log(`ok  ${name} (exit ${exit})`);
+  console.log(`ok  ${name}/${exportFile} (exit ${exit})`);
 }
 
 function matched(source, line, edited, start, end) {
@@ -71,6 +71,16 @@ check('replay', { matched: 1, missing: 1 }, [
   { ...second, kind: 'missing' },
 ]);
 
+// A time-only comparison sees identical cue IDs and exactly the same
+// intervals. The one-character substitution must still trigger a review.
+const asText = file => originals.get(file).toString('utf8').replace(/\r\n/g, '\n').trimEnd();
+const control = asText(inputs('wrong-line', 'control.srt')[2]);
+const changed = asText(inputs('wrong-line')[2]);
+assert.notEqual(changed, control);
+assert.equal(changed.replace('油', '水'), control);
+check('wrong-line', { matched: 2 }, [
+  first, matched(7, 3, 2, 11000, 13000),
+], 'control.srt');
 check('wrong-line', { matched: 1, review: 1 }, [
   first,
   {

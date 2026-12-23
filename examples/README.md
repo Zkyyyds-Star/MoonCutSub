@@ -19,6 +19,22 @@
 
 两次播放共享同一条原字幕。第一条成片字幕只能匹配第一次播放。第二次即便时间完全正确，文字变化也应单独提示，由剪辑者判断是否有意改写。
 
+### 只改一个字，比较两份导出
+
+保持 [原片字幕](wrong-line/source.srt) 和 [保留清单](wrong-line/keep.csv) 不变。两份导出的编号、时间戳和第一句都相同。只看时间覆盖，两份文件都会覆盖预期的两个区间。
+
+| 成片 SRT | 1–3 秒 | 11–13 秒 | MoonCutSub 结果 |
+| --- | --- | --- | --- |
+| [control.srt](wrong-line/control.srt) | 等第一滴水落下。 | 等第一滴水落下。 | 两句匹配，退出码 0 |
+| [edited.srt](wrong-line/edited.srt) | 等第一滴水落下。 | 等第一滴油落下。 | 第二句触发 `text_changed`，退出码 1 |
+
+构建后在仓库根目录先后执行以下两条命令。第二份报告中，`source_id=7` 和 `clip_line=3` 将成片第 2 条定位到原片第 7 条的第二次使用。验证脚本会检查两份文件的差异，分别核对结果。
+
+```sh
+node _build/js/release/build/cmd/main/main.js examples/wrong-line/source.srt examples/wrong-line/keep.csv examples/wrong-line/control.srt --seconds --json
+node _build/js/release/build/cmd/main/main.js examples/wrong-line/source.srt examples/wrong-line/keep.csv examples/wrong-line/edited.srt --seconds --json
+```
+
 ## 再验证三种剪辑
 
 | 样例 | 剪辑操作 | 预期结果 |
