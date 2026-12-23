@@ -1,6 +1,6 @@
 # MoonCutSub
 
-[![CI](https://github.com/Zkyyyds-Star/MoonCutSub/actions/workflows/ci.yml/badge.svg)](https://github.com/Zkyyyds-Star/MoonCutSub/actions/workflows/ci.yml) · [五组示例](examples/README.md) · [公共接口](pkg.generated.mbti) · [MIT](LICENSE)
+[![CI](https://github.com/Zkyyyds-Star/MoonCutSub/actions/workflows/ci.yml/badge.svg)](https://github.com/Zkyyyds-Star/MoonCutSub/actions/workflows/ci.yml) · [五组示例](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/examples/README.md) · [公共接口](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/pkg.generated.mbti) · [MIT](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/LICENSE)
 
 **剪辑完成后，核对实际导出的 SRT 字幕。** 输入原片字幕、按播放顺序排列的保留片段清单和成片字幕。即使成片重新编号，也能查到原片哪句话在哪次播放中遗漏、错位或改了字。只读本地文本，无需提供视频和音频。
 
@@ -32,13 +32,13 @@ missing (no export) | source #7 [0], clip line 3 | expected 00:00:11.000 - 00:00
 
 退出码为 `1`，表示发现差异。`clip line 3` 指向[清单第 3 行](examples/replay/keep.csv)，也就是第二次播放。回到剪辑软件，在成片第 11 秒检查原字幕第 7 条即可。
 
-| [可复现案例](examples/README.md) | 预期观察 |
+| [可复现案例](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/examples/README.md) | 预期观察 |
 | --- | --- |
-| [replay](examples/replay) | 重播只出现一次字幕。第二次缺失，第一条成片字幕不会被使用两次。 |
-| [shift](examples/shift) | 剪掉 5 秒停顿后仍沿用原片时间，起止各晚 5,000 毫秒。 |
-| [clipped](examples/clipped) | 切点截掉半句话，提示复核保留下来的部分。另有一条找不到来源。 |
-| [wrong-line](examples/wrong-line) | 两份导出时间完全相同。只把第二次的「水」改成「油」，报告就会指出这次改词。 |
-| [clean](examples/clean) | 镜头调序后再重播，三次字幕全部匹配。 |
+| [replay](https://github.com/Zkyyyds-Star/MoonCutSub/tree/master/examples/replay) | 重播只出现一次字幕。第二次缺失，第一条成片字幕不会被使用两次。 |
+| [shift](https://github.com/Zkyyyds-Star/MoonCutSub/tree/master/examples/shift) | 剪掉 5 秒停顿后仍沿用原片时间，起止各晚 5,000 毫秒。 |
+| [clipped](https://github.com/Zkyyyds-Star/MoonCutSub/tree/master/examples/clipped) | 切点截掉半句话，提示复核保留下来的部分。另有一条找不到来源。 |
+| [wrong-line](https://github.com/Zkyyyds-Star/MoonCutSub/tree/master/examples/wrong-line) | 两份导出时间完全相同。只把第二次的「水」改成「油」，报告就会指出这次改词。 |
+| [clean](https://github.com/Zkyyyds-Star/MoonCutSub/tree/master/examples/clean) | 镜头调序后再重播，三次字幕全部匹配。 |
 
 ## 检查自己的文件
 
@@ -71,7 +71,11 @@ node _build/js/release/build/cmd/main/main.js source.srt keep.csv edited.srt --s
 
 ## 作为 MoonBit 库使用
 
-首版模块为 `Zkyyyds-Star/mooncutsub@0.1.0`。发布到 Mooncakes 后，在自己的模块根目录运行 `moon add Zkyyyds-Star/mooncutsub@0.1.0`。从源码验证时，可直接用下方的本地打包测试。
+在自己的 MoonBit 模块根目录运行以下命令，安装 [Mooncakes 上的库](https://mooncakes.io/docs/Zkyyyds-Star/mooncutsub/)。如果只想运行命令行工具，按上面的步骤从仓库构建即可。
+
+```sh
+moon add Zkyyyds-Star/mooncutsub@0.1.0
+```
 
 以下示例只在测试文件中调用该库。在包的 `moon.pkg` 中加入以下测试依赖。常规业务代码使用时，去掉 `for "test"` 即可。
 
@@ -94,7 +98,7 @@ test "two uses of one cue" {
 }
 ```
 
-`parse_srt`、`parse_cuts`、`project` 和 `audit` 遇到非法输入会抛出 `InputError`。只需要预期时间表时可直接调用 `project(source, clips)`。完整报告提供 `is_clean()`、`render()` 和 `json_string()`。具体字段见[接口文件](pkg.generated.mbti)。
+`parse_srt`、`parse_cuts`、`project` 和 `audit` 遇到非法输入会抛出 `InputError`。只需要预期时间表时可直接调用 `project(source, clips)`。完整报告提供 `is_clean()`、`render()` 和 `json_string()`。具体字段见[接口文件](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/pkg.generated.mbti)。
 
 ## 判断规则和局限
 
@@ -118,10 +122,10 @@ node scripts/verify.mjs
 python scripts/check_package.py
 ```
 
-[独立导入测试](scripts/check_package.py) 使用 Python 3 标准库，将 `moon package` 生成的 ZIP 解压到临时工作区，另建一个消费者模块，在 Wasm GC 和 JS 上运行本页代码和五组示例。包发布后可用 `python scripts/check_package.py --registry` 对照验证 Mooncakes 安装。CLI 的文件访问限于 JS 入口，库只依赖 MoonBit 标准库。
+[独立导入测试](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/scripts/check_package.py) 使用 Python 3 标准库，将 `moon package` 生成的 ZIP 解压到临时工作区，另建一个消费者模块，在 Wasm GC 和 JS 上运行本页代码和五组示例。运行 `python scripts/check_package.py --registry` 可在另一个临时模块从 Mooncakes 安装相同版本，执行同一组测试。CLI 的文件访问限于 JS 入口，库只依赖 MoonBit 标准库。
 
 ## 参考与许可
 
-[剪辑者反馈的时间错位](https://community.adobe.com/questions-729/subtitle-timings-are-off-after-export-a-specific-clip-1419509)说明了导出后核对的需要。相关工作包括 [MoonCast 的字幕重排](https://github.com/vectie/mooncast/blob/main/docs/caption-conforming.md)及其[草稿复核](https://github.com/vectie/mooncast/blob/main/docs/caption-review.md)、[clipmap](https://github.com/felix-windsor/clipmap) 的区间映射、[帧读](https://github.com/hxiuzheng/zhenread) 与 [SrtPairPath](https://github.com/renaesop/srtpairpath) 的字幕比对。MoonCutSub 从三份独立文件重建每次播放的预期位置，再用实际导出核对原句和清单行号。[同一时间覆盖下的改词对照](examples/README.md)可直接复现这一点。
+[剪辑者反馈的时间错位](https://community.adobe.com/questions-729/subtitle-timings-are-off-after-export-a-specific-clip-1419509)说明了导出后核对的需要。相关工作包括 [MoonCast 的字幕重排](https://github.com/vectie/mooncast/blob/main/docs/caption-conforming.md)及其[草稿复核](https://github.com/vectie/mooncast/blob/main/docs/caption-review.md)、[clipmap](https://github.com/felix-windsor/clipmap) 的区间映射、[帧读](https://github.com/hxiuzheng/zhenread) 与 [SrtPairPath](https://github.com/renaesop/srtpairpath) 的字幕比对。MoonCutSub 从三份独立文件重建每次播放的预期位置，再用实际导出核对原句和清单行号。[同一时间覆盖下的改词对照](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/examples/README.md)可直接复现这一点。
 
-上述资料用于了解需求、格式和既有方案。项目代码独立实现，示例字幕为虚构内容。OpenAI Codex 参与了方案设计、代码实现、测试和文档编写。原创代码按 [MIT 许可证](LICENSE) 发布。
+上述资料用于了解需求、格式和既有方案。项目代码独立实现，示例字幕为虚构内容。OpenAI Codex 参与了方案设计、代码实现、测试和文档编写。原创代码按 [MIT 许可证](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/LICENSE) 发布。
