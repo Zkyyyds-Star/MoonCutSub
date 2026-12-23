@@ -1,0 +1,8 @@
+import {
+  "Zkyyyds-Star/mooncutsub",
+  "moonbitlang/core/env",
+}
+
+supported_targets = "-all+js"
+
+pkgtype(kind: "executable")

@@ -1,0 +1,112 @@
+// Exercise the compiled CLI as an external consumer, independent of its matcher.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const entry = process.argv[2]
+  ? resolve(process.argv[2])
+  : join(root, '_build/js/release/build/cmd/main/main.js');
+const originals = new Map();
+
+function inputs(name) {
+  return ['source.srt', 'keep.csv', 'edited.srt'].map(file => {
+    const path = join(root, 'examples', name, file);
+    if (!originals.has(path)) originals.set(path, readFileSync(path));
+    return path;
+  });
+}
+
+function run(label, args, status) {
+  const result = spawnSync(process.execPath, [entry, ...args], {
+    cwd: root, encoding: 'utf8', windowsHide: true, timeout: 15_000,
+  });
+  if (result.error) throw result.error;
+  assert.equal(result.status, status,
+    `${label}: expected exit ${status}, got ${result.status}\n${result.stderr}\n${result.stdout}`);
+  return result.stdout;
+}
+
+function check(name, counts, expected) {
+  const totals = { matched: 0, missing: 0, extra: 0, shifted: 0, review: 0, ...counts };
+  const exit = totals.missing + totals.extra + totals.shifted + totals.review ? 1 : 0;
+  const output = run(name, [...inputs(name), '--seconds', '--json'], exit);
+  const report = JSON.parse(output);
+  assert.equal(report.schema, 'mooncutsub/v1', name);
+  assert.ok(Array.isArray(report.findings), `${name}: missing findings array`);
+  for (const [kind, total] of Object.entries(totals)) {
+    assert.equal(report.summary[kind], total, `${name}: wrong summary for ${kind}`);
+    assert.equal(report.findings.filter(f => f.kind === kind).length, total,
+      `${name}: findings disagree with summary for ${kind}`);
+  }
+  // Remove each matched record so one actual cue cannot satisfy two expectations.
+  const unused = report.findings.slice();
+  for (const fields of expected) {
+    const index = unused.findIndex(f =>
+      Object.entries(fields).every(([key, value]) => f[key] === value));
+    assert.ok(index >= 0, `${name}: missing ${JSON.stringify(fields)}\ngot ${output}`);
+    unused.splice(index, 1);
+  }
+  assert.deepEqual(unused, [], `${name}: unexpected findings`);
+  console.log(`ok  ${name} (exit ${exit})`);
+}
+
+function matched(source, line, edited, start, end) {
+  return {
+    kind: 'matched', source_id: source, clip_line: line, edited_id: edited,
+    expected_start_ms: start, expected_end_ms: end,
+    actual_start_ms: start, actual_end_ms: end,
+  };
+}
+
+const first = matched(7, 2, 1, 1000, 3000);
+const second = {
+  source_id: 7, clip_line: 3, expected_start_ms: 11000, expected_end_ms: 13000,
+};
+
+check('replay', { matched: 1, missing: 1 }, [
+  first,
+  { ...second, kind: 'missing' },
+]);
+
+check('wrong-line', { matched: 1, review: 1 }, [
+  first,
+  {
+    ...second, kind: 'review', reason: 'text_changed', edited_id: 2,
+    actual_start_ms: 11000, actual_end_ms: 13000,
+  },
+]);
+
+check('shift', { shifted: 1 }, [
+  {
+    ...second, kind: 'shifted', edited_id: 1,
+    actual_start_ms: 16000, actual_end_ms: 18000,
+    delta_start_ms: 5000, delta_end_ms: 5000,
+  },
+]);
+
+check('clipped', { review: 1, extra: 1 }, [
+  {
+    kind: 'review', reason: 'clipped', source_id: 4, clip_line: 2, edited_id: 1,
+    expected_start_ms: 9000, expected_end_ms: 10000,
+    actual_start_ms: 9000, actual_end_ms: 10000,
+  },
+  { kind: 'extra', edited_id: 2, actual_start_ms: 15000, actual_end_ms: 17000 },
+]);
+
+check('clean', { matched: 3 }, [
+  first,
+  matched(4, 3, 2, 12000, 14000),
+  matched(7, 4, 3, 21000, 23000),
+]);
+
+const [source, , edited] = inputs('clean');
+run('help', ['--help'], 0);
+run('missing time unit', inputs('clean'), 2);
+run('SRT passed as CSV', [source, source, edited, '--seconds', '--json'], 2);
+for (const [path, bytes] of originals) {
+  assert.deepEqual(readFileSync(path), bytes, `Modified input: ${path}`);
+}
+console.log(`ok  help, invalid inputs, ${originals.size} unchanged files`);
