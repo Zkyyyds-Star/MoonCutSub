@@ -69,6 +69,43 @@ test "audit: timing delta for the same text surviving a five-second ripple" {
 }
 
 ///|
+test "audit: a one millisecond ripple across touching cues respects tolerance" {
+  let before = [line_at(0, 1000, "A"), line_at(1000, 2000, "B")]
+  let after = [line_at(1001, 2001, "B"), line_at(1, 1001, "A")]
+  assert_eq(audit(before, full_cut(), after).summary.shifted, 2)
+  let report = audit(before, full_cut(), after, tolerance_ms=1)
+  assert_eq(report.summary.matched, 2)
+  assert_true(report.is_clean())
+}
+
+///|
+test "audit: a whole cue of drift is not a word change at the same time" {
+  let before = [line_at(0, 1000, "A"), line_at(1000, 2000, "B")]
+  let after = [line_at(1000, 2000, "A"), line_at(2000, 3000, "B")]
+  let report = audit(before, full_cut(), after)
+  assert_eq(report.summary.shifted, 2)
+  assert_eq(report.summary.review, 0)
+  assert_eq(
+    report.findings[0].actual,
+    Some({ index: 0, id: 7, start_ms: 1000, end_ms: 2000, }),
+  )
+}
+
+///|
+test "audit: translated duplicates still need a reviewer" {
+  let a = line_at(0, 1000, "A")
+  let b = line_at(1, 1001, "A")
+  let report = audit(
+    [a, a, line_at(1000, 2000, "B")],
+    full_cut(),
+    [b, b, line_at(1001, 2001, "B")],
+    tolerance_ms=1,
+  )
+  assert_false(report.is_clean())
+  assert_eq(report.findings[0].reason, "ambiguous")
+}
+
+///|
 test "audit: both endpoints must be within tolerance" {
   let before = [line_at(100, 200, "OK")]
   let after = [line_at(98, 203, "OK")]
@@ -88,6 +125,15 @@ test "audit: wrap-only edits and display numbering do not matter" {
     report.findings[0].actual,
     Some({ index: 0, id: 91, start_ms: 0, end_ms: 1000, }),
   )
+}
+
+///|
+test "audit: a Chinese line wrap is not an inserted word space" {
+  let original = [line_at(100, 400, "等第一滴水落下。")]
+  let wrapped = [line_at(100, 400, "等第一滴\n水落下。")]
+  let spaced = [line_at(100, 400, "等第一滴 水落下。")]
+  assert_true(audit(original, full_cut(), wrapped).is_clean())
+  assert_eq(audit(original, full_cut(), spaced).summary.review, 1)
 }
 
 ///|

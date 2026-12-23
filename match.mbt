@@ -1,18 +1,34 @@
 ///|
+/// Basic CJK unified ideographs and extension A. Keep literal spaces inside
+/// the line, but don't introduce a word separator at a Han-to-Han wrap.
+fn is_han_letter(ch : Char) -> Bool {
+  (ch >= '\u3400' && ch <= '\u4DBF') || (ch >= '\u4E00' && ch <= '\u9FFF')
+}
+
+///|
 /// The comparison key intentionally preserves case, punctuation and script.
 /// Common line wrapping differences should not flag a changed sentence.
 fn match_key(text : String) -> String {
   let buf = StringBuilder()
   let mut gap = false
+  let mut wrapped = false
+  let mut prev_han = false
   for ch in text {
     match ch {
-      ' ' | '\t' | '\n' | '\r' => gap = true
+      ' ' | '\t' => gap = true
+      '\n' | '\r' => {
+        gap = true
+        wrapped = true
+      }
       _ => {
-        if gap && !buf.is_empty() {
+        let han = is_han_letter(ch)
+        if gap && !buf.is_empty() && !(wrapped && prev_han && han) {
           buf.write_char(' ')
         }
         buf.write_char(ch)
         gap = false
+        wrapped = false
+        prev_han = han
       }
     }
   }
@@ -105,6 +121,60 @@ fn anchor_exact(
   for k, bucket in left {
     if bucket.length() == 1 && right.get(k) is Some([j]) {
       pairs.bind(bucket[0], j)
+    }
+  }
+}
+
+///|
+/// A ripple edit can move a whole run across neighbouring cue boundaries.
+/// Accept a common translation only when it explains the entire remaining
+/// track in order, with at least two distinct texts as evidence. Reject
+/// indistinguishable duplicates rather than relying on their file order.
+fn anchor_translation(
+  left : Array[Slot],
+  right : Array[Slot],
+  pairs : Pairing,
+) -> Unit {
+  if left.length() != right.length() {
+    return
+  }
+  fn order(slots : Array[Slot], partners : Array[Int32]) -> Array[Int32] {
+    let keys = []
+    for i, s in slots {
+      if partners[i] < 0 {
+        keys.push((s.start, s.end, s.word, i))
+      }
+    }
+    keys.sort()
+    keys.map(k => k.3)
+  }
+  let a = order(left, pairs.left)
+  if a.length() < 2 {
+    return
+  }
+  let b = order(right, pairs.right)
+  let first = left[a[0]]
+  let delta = right[b[0]].start - first.start
+  let mut distinct = false
+  for k, i in a {
+    let x = left[i]
+    let y = right[b[k]]
+    if x.word != y.word || y.start - x.start != delta || y.end - x.end != delta {
+      return
+    }
+    if k > 0 {
+      let prev = left[a[k - 1]]
+      if prev.start == x.start && prev.end == x.end && prev.word == x.word {
+        return
+      }
+    }
+    if x.word != first.word {
+      distinct = true
+    }
+  }
+  if distinct {
+    for k, i in a {
+      pairs.bind(i, b[k])
     }
   }
 }
@@ -217,6 +287,7 @@ fn align(
     right: Array::make(right.length(), -1),
   }
   anchor_exact(left, right, pairs)
+  anchor_translation(left, right, pairs)
   let forward = overlaps(left, right, pairs.left, pairs.right)
   let back = overlaps(right, left, pairs.right, pairs.left)
   for i, options in forward {
