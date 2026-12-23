@@ -3,9 +3,17 @@ package "Zkyyyds-Star/mooncutsub"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
+pub fn audit(Array[Cue], Array[Clip], Array[Cue], tolerance_ms? : Int32) -> Report raise InputError
+
+pub fn parse_cuts(String) -> Array[Clip] raise InputError
+
+pub fn parse_srt(String) -> Array[Cue] raise InputError
+
+pub fn project(Array[Cue], Array[Clip]) -> Array[Expected] raise InputError
 
 // Errors
 #derive(@debug.Debug)
@@ -14,6 +22,14 @@ pub(all) suberror InputError {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Actual {
+  index : Int32
+  id : Int32
+  start_ms : Int32
+  end_ms : Int32
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Clip {
   line : Int32
@@ -36,6 +52,54 @@ pub(all) struct Expected {
   start_ms : Int32
   end_ms : Int32
   clipped : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Finding {
+  kind : Verdict
+  reason : String
+  origin : Origin?
+  actual : Actual?
+  candidates : Array[Int32]
+  candidate_count : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Origin {
+  source_index : Int32
+  source_id : Int32
+  clip_index : Int32
+  clip_line : Int32
+  start_ms : Int32
+  end_ms : Int32
+  clipped : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Report {
+  summary : Summary
+  findings : Array[Finding]
+}
+pub fn Report::is_clean(Self) -> Bool
+pub fn Report::json_string(Self) -> String
+pub fn Report::render(Self) -> String
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct Summary {
+  matched : Int32
+  missing : Int32
+  extra : Int32
+  shifted : Int32
+  review : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Verdict {
+  Matched
+  Missing
+  Extra
+  Shifted
+  Review
 }
 
 // Type aliases
