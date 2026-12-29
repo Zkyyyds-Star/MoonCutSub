@@ -106,6 +106,90 @@ test "audit: translated duplicates still need a reviewer" {
 }
 
 ///|
+test "audit: a full replay of delay can land on a later exact occurrence" {
+  let source = [line_at(2000, 3000, "灯光"), line_at(3000, 4000, "开始")]
+  let clips = parse_cuts("Start,End\n2,4\n2,4")
+  let edited = [
+    line_at(2000, 3000, "灯光"),
+    line_at(3000, 4000, "开始"),
+    line_at(4000, 5000, "灯光"),
+    line_at(5000, 6000, "开始"),
+  ]
+  let report = audit(source, clips, edited)
+  assert_eq(report.summary.shifted, 4)
+  for i, row in report.findings {
+    assert_eq(row.actual, Some(actual_at(edited, i)))
+  }
+  assert_true(audit(source, clips, edited, tolerance_ms=2000).is_clean())
+}
+
+///|
+test "audit: a missing replay is not a translation of the first one" {
+  let source = [line_at(0, 1000, "A"), line_at(1000, 2000, "B")]
+  let report = audit(source, parse_cuts("0,2\n0,2"), [
+    line_at(2000, 3000, "A"),
+    line_at(3000, 4000, "B"),
+  ])
+  assert_eq(report.findings.map(x => x.kind), [
+    Missing,
+    Missing,
+    Matched,
+    Matched,
+  ])
+}
+
+///|
+test "audit: frame rounding across neighbours does not hide a dropped last cue" {
+  let source = [
+    line_at(0, 1000, "A"),
+    line_at(1000, 2000, "B"),
+    line_at(2000, 3000, "C"),
+  ]
+  let edited = [
+    line_at(0, 1008, "A"),
+    line_at(1008, 1997, "B"),
+    line_at(1997, 3002, "C"),
+  ]
+  let strict = audit(source, full_cut(), edited)
+  assert_eq(strict.summary.shifted, 3)
+  assert_true(audit(source, full_cut(), edited, tolerance_ms=8).is_clean())
+  let partial = audit(
+    source,
+    full_cut(),
+    [line_at(40, 1040, "A"), line_at(1040, 2040, "B")],
+    tolerance_ms=40,
+  )
+  assert_eq(partial.findings.map(x => x.kind), [Matched, Matched, Missing])
+}
+
+///|
+test "audit: an unequal split or merge still needs a human" {
+  let single = [line_at(0, 1000, "A")]
+  let split = [line_at(0, 970, "A"), line_at(970, 1000, "B")]
+  assert_eq(audit(single, full_cut(), split, tolerance_ms=40).summary.review, 3)
+  assert_eq(audit(split, full_cut(), single, tolerance_ms=40).summary.review, 3)
+}
+
+///|
+test "audit: line wrap after a Chinese comma preserves words and punctuation" {
+  let original = [line_at(0, 1000, "先加水，再加油。")]
+  for text in ["先加水，\n再加油。", "先加水，\r\n再加油。"] {
+    assert_true(
+      audit(original, full_cut(), [line_at(0, 1000, text)]).is_clean(),
+    )
+  }
+  for
+    text in [
+      "先加水， 再加油。", "先加水。\n再加油。", "先加水\n再加油。",
+    ] {
+    assert_eq(
+      audit(original, full_cut(), [line_at(0, 1000, text)]).summary.review,
+      1,
+    )
+  }
+}
+
+///|
 test "audit: both endpoints must be within tolerance" {
   let before = [line_at(100, 200, "OK")]
   let after = [line_at(98, 203, "OK")]

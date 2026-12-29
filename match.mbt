@@ -12,7 +12,7 @@ fn match_key(text : String) -> String {
   let buf = StringBuilder()
   let mut gap = false
   let mut wrapped = false
-  let mut prev_han = false
+  let mut joins_han = false
   for ch in text {
     match ch {
       ' ' | '\t' => gap = true
@@ -22,13 +22,16 @@ fn match_key(text : String) -> String {
       }
       _ => {
         let han = is_han_letter(ch)
-        if gap && !buf.is_empty() && !(wrapped && prev_han && han) {
+        if gap && !buf.is_empty() && !(wrapped && joins_han && han) {
           buf.write_char(' ')
         }
         buf.write_char(ch)
         gap = false
         wrapped = false
-        prev_han = han
+        joins_han = match ch {
+          '，' | '。' | '！' | '？' | '；' | '：' | '、' => true
+          _ => han
+        }
       }
     }
   }
@@ -114,15 +117,18 @@ fn anchor_exact(
   expected : Array[Slot],
   actual : Array[Slot],
   pairs : Pairing,
-) -> Unit {
+) -> Bool {
   let key = (s : Slot) => (s.start, s.end, s.word)
   let left = buckets(expected, pairs.left, key, free=_ => true)
   let right = buckets(actual, pairs.right, key, free=_ => true)
+  let mut found = false
   for k, bucket in left {
     if bucket.length() == 1 && right.get(k) is Some([j]) {
       pairs.bind(bucket[0], j)
+      found = true
     }
   }
+  found
 }
 
 ///|
@@ -134,9 +140,9 @@ fn anchor_translation(
   left : Array[Slot],
   right : Array[Slot],
   pairs : Pairing,
-) -> Unit {
+) -> Bool {
   if left.length() != right.length() {
-    return
+    return false
   }
   fn order(slots : Array[Slot], partners : Array[Int32]) -> Array[Int32] {
     let keys = []
@@ -150,7 +156,7 @@ fn anchor_translation(
   }
   let a = order(left, pairs.left)
   if a.length() < 2 {
-    return
+    return false
   }
   let b = order(right, pairs.right)
   let first = left[a[0]]
@@ -160,12 +166,12 @@ fn anchor_translation(
     let x = left[i]
     let y = right[b[k]]
     if x.word != y.word || y.start - x.start != delta || y.end - x.end != delta {
-      return
+      return false
     }
     if k > 0 {
       let prev = left[a[k - 1]]
       if prev.start == x.start && prev.end == x.end && prev.word == x.word {
-        return
+        return false
       }
     }
     if x.word != first.word {
@@ -177,6 +183,7 @@ fn anchor_translation(
       pairs.bind(i, b[k])
     }
   }
+  distinct
 }
 
 ///|
@@ -250,6 +257,34 @@ fn overlaps(
 }
 
 ///|
+/// A small boundary change can graze a neighbouring cue. Require an
+/// identical word and a strict majority of BOTH durations. Every other
+/// overlap must be less than half of EACH duration, so even a very short
+/// split-off cue contained in this interval blocks automatic pairing.
+/// Never draw conclusions from a truncated candidate list.
+fn dominant(slot : Slot, others : Array[Slot], options : Choices) -> Int32 {
+  if options.count != options.sample.length() {
+    return -1
+  }
+  let mut best = -1
+  let len = slot.end - slot.start
+  for j in options.sample {
+    let other = others[j]
+    let span = slot.end.min(other.end) - slot.start.max(other.start)
+    let other_len = other.end - other.start
+    if slot.word == other.word && span > len / 2 && span > other_len / 2 {
+      if best >= 0 {
+        return -1
+      }
+      best = j
+    } else if span >= len - span || span >= other_len - span {
+      return -1
+    }
+  }
+  best
+}
+
+///|
 /// Seek a displaced cue only when both sides are free of competing timing
 /// evidence. A split or merge is for a reviewer, not a text-only guess.
 fn pair_displaced(
@@ -286,10 +321,29 @@ fn align(
     left: Array::make(left.length(), -1),
     right: Array::make(right.length(), -1),
   }
-  anchor_exact(left, right, pairs)
-  anchor_translation(left, right, pairs)
-  let forward = overlaps(left, right, pairs.left, pairs.right)
-  let back = overlaps(right, left, pairs.right, pairs.left)
+  // An entire shifted replay can coincide with a later occurrence. Test
+  // the whole sequence before letting a local hit consume that occurrence.
+  if !anchor_translation(left, right, pairs) && anchor_exact(left, right, pairs) {
+    ignore(anchor_translation(left, right, pairs))
+  }
+  let mut forward = overlaps(left, right, pairs.left, pairs.right)
+  let mut back = overlaps(right, left, pairs.right, pairs.left)
+  let mut changed = false
+  for i, options in forward {
+    let j = dominant(left[i], right, options)
+    if j >= 0 &&
+      (options.count > 1 || back[j].count > 1) &&
+      dominant(right[j], left, back[j]) == i {
+      pairs.bind(i, j)
+      changed = true
+    }
+  }
+  // Recount without the paired cues. A single remaining neighbour may
+  // now be missing, extra, or a genuine wording change.
+  if changed {
+    forward = overlaps(left, right, pairs.left, pairs.right)
+    back = overlaps(right, left, pairs.right, pairs.left)
+  }
   for i, options in forward {
     if options.count == 1 {
       let j = options.sample[0]
