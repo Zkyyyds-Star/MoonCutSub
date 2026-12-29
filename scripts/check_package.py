@@ -27,6 +27,8 @@ def write_tests(consumer):
         ("clipped", "review", 1),
         ("wrong-line", "review", 1),
         ("clean", "matched", 3),
+        ("replay-lag", "shifted", 4),
+        ("studio", "shifted", 3),
     ]:
         def fixture(filename):
             data = (ROOT / "examples" / name / filename).read_text(encoding="utf-8")

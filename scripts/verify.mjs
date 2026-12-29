@@ -29,10 +29,11 @@ function run(label, args, status) {
   return result.stdout;
 }
 
-function check(name, counts, expected, exportFile = 'edited.srt') {
+function check(name, counts, expected, exportFile = 'edited.srt', tolerance = 0) {
   const totals = { matched: 0, missing: 0, extra: 0, shifted: 0, review: 0, ...counts };
   const exit = totals.missing + totals.extra + totals.shifted + totals.review ? 1 : 0;
-  const output = run(name, [...inputs(name, exportFile), '--seconds', '--json'], exit);
+  const output = run(name, [...inputs(name, exportFile), '--seconds', '--json',
+    '--tolerance-ms', String(tolerance)], exit);
   const report = JSON.parse(output);
   assert.equal(report.schema, 'mooncutsub/v1', name);
   assert.ok(Array.isArray(report.findings), `${name}: missing findings array`);
@@ -113,6 +114,30 @@ check('clean', { matched: 3 }, [
 ]);
 
 const [source, , edited] = inputs('clean');
+check('replay-lag', { shifted: 4 }, Array.from({length: 4}, (_, i) => ({
+  kind: 'shifted', source_id: 7 + (i % 2), clip_line: i < 2 ? 2 : 3,
+  edited_id: i + 1, expected_start_ms: i * 1000, actual_start_ms: i * 1000 + 2000,
+  delta_start_ms: 2000, delta_end_ms: 2000,
+})));
+
+const rounded = [
+  {...matched(12, 2, 1, 1000, 3000), actual_end_ms: 3008, reason: 'within_tolerance'},
+  {...matched(13, 2, 2, 3000, 5000), actual_start_ms: 3008, reason: 'within_tolerance'},
+];
+const windowShot = [matched(21, 3, 4, 9000, 11000), matched(22, 3, 5, 12000, 15000)];
+check('studio', {matched: 4, shifted: 1, missing: 1, review: 1, extra: 1}, [
+  ...rounded,
+  {kind:'shifted', source_id:14, edited_id:3, delta_start_ms:300, delta_end_ms:300},
+  ...windowShot,
+  {kind:'missing', source_id:21, clip_line:4, expected_start_ms:17000, expected_end_ms:19000},
+  {kind:'review', reason:'text_changed', source_id:22, edited_id:6, clip_line:4, delta_start_ms:0},
+  {kind:'extra', edited_id:7, actual_start_ms:23000},
+], 'edited.srt', 40);
+check('studio', {matched: 7}, [
+  ...rounded, matched(14, 2, 3, 6000, 7500), ...windowShot,
+  matched(21, 4, 6, 17000, 19000), matched(22, 4, 7, 20000, 23000),
+], 'control.srt', 40);
+
 run('help', ['--help'], 0);
 run('missing time unit', inputs('clean'), 2);
 run('SRT passed as CSV', [source, source, edited, '--seconds', '--json'], 2);
