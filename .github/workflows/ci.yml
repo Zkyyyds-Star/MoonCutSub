@@ -33,11 +33,49 @@ jobs:
       - run: moon version --all
       - run: moon fmt --check
       - run: moon check --deny-warn
+      - run: moon check --target js --deny-warn
       - run: moon test --deny-warn
       - run: moon build
       - run: moon test --target js --deny-warn
       - run: moon build --target js --release
       - name: Verify reports, exit codes and input integrity
         run: node scripts/verify.mjs
+      - name: Compare the offline engine with the CLI and generate the standalone demo
+        run: |
+          node scripts/check_browser.mjs
+          node scripts/build_demo.mjs
+          python scripts/bundle.py
       - name: Import the packaged library and run the README in a fresh module
         run: python scripts/check_package.py
+
+  release:
+    needs: verify
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.repository == 'Zkyyyds-Star/MoonCutSub'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+        with:
+          version: latest
+      - name: Rebuild and verify the tagged distribution
+        run: |
+          moon build --target js --release
+          node scripts/verify.mjs
+          node scripts/check_browser.mjs
+          node scripts/build_demo.mjs
+          python scripts/bundle.py --tag "$GITHUB_REF_NAME"
+      - name: Attach the HTML, offline bundle and checksums to the verified tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "MoonCutSub $GITHUB_REF_NAME" \
+            --notes-file RELEASE.md _build/MoonCutSub.html _build/MoonCutSub-offline.zip _build/SHA256SUMS.txt
