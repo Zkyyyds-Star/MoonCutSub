@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>MoonCutSub · 剪辑字幕核对</title>
+<style>{{CSS}}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M2 6v14h20V7H11L9 4H2ZM6 12h12m-12 4h8"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+</defs></svg>
+<header><div class="wrap bar">
+  <div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#114c46"/><path d="M23 6A12.6 12.6 0 1 0 30 22 11 11 0 0 1 23 6" fill="#baf4bb"/><path d="M7 27 27 7" stroke="#114c46" stroke-width="3"/></svg>MoonCutSub</div>
+  <span class="version">v{{VERSION}}</span>
+  <span class="local"><i></i>离线运行<span class="wide"> · 文件只在本机处理</span></span>
+  <button id="export" class="button" title="下载不含字幕正文的 JSON"><svg class="icon"><use href="#download"/></svg>导出 JSON</button>
+</div></header>
+<main class="wrap">
+  <section class="tools">
+    <div><h1>成片字幕核对</h1><p id="meta"></p></div>
+    <div class="actions">
+      <select id="sample" aria-label="选择示例">
+        <option value="studio">片场对话 · 综合核对</option>
+        <option value="replay">重播漏句</option>
+        <option value="replay-lag">重播整轨偏移</option>
+        <option value="wrong-line">一字之差</option>
+        <option value="shift">删去停顿</option>
+        <option value="clipped">跨切点的字幕</option>
+        <option value="clean">调序与重播</option>
+        <option value="custom" hidden>自定义输入</option>
+      </select>
+      <button class="button" id="compare">查看修正版</button>
+      <button class="button primary" id="open"><svg class="icon"><use href="#folder"/></svg>导入或编辑</button>
+    </div>
+  </section>
+  <section class="timeline">
+    <div class="line-head">
+      <h2>成片时间轴</h2>
+      <span id="variant"></span>
+      <label class="tolerance">容差 <input aria-label="时间容差（毫秒）" id="tol" type="number" value="40" step="1" min="0" max="2147483647" required> ms</label>
+    </div>
+    <div class="tracks">
+      <div class="axis"><span>预期</span><span>实际</span></div>
+      <canvas id="timeline" aria-label="上下对照原句预期位置与成片实际位置，可在下方明细中选择条目"></canvas>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
+  <div class="results">
+    <section class="panel">
+      <div class="section-head">
+        <h2 id="status" aria-live="polite">核对结果</h2>
+        <select id="filter" aria-label="筛选核对结果"></select>
+      </div>
+      <div id="rows" aria-label="核对记录"></div>
+      <div id="pages"><button class="square" id="prevPage" aria-label="上一页">‹</button><span id="page"></span><button class="square" id="nextPage" aria-label="下一页">›</button></div>
+    </section>
+    <section class="panel detail" aria-label="逐句对照">
+      <div class="section-head"><h2>逐句对照</h2><div class="step"><span id="pos"></span>
+        <button class="square" id="prev" aria-label="上一条"><svg class="icon reverse"><use href="#next"/></svg></button>
+        <button class="square" id="nextItem" aria-label="下一条"><svg class="icon"><use href="#next"/></svg></button>
+      </div></div>
+      <div id="detail" aria-live="polite"></div>
+    </section>
+  </div>
+  <footer><span>MoonBit 核心库 · 单来源、单轨、等速剪辑</span><button id="license">开源许可</button></footer>
+</main>
+<dialog id="editor" aria-labelledby="editorTitle">
+  <div class="section-head"><h2 id="editorTitle">核对三份文本</h2><button class="square dismiss" aria-label="关闭输入"><svg class="icon"><use href="#close"/></svg></button></div>
+  <div class="dialog-body">
+    <p>选择本地文件或直接编辑下方内容。每份限 2 MiB，编码为 UTF-8。空字幕轨道也能核对。</p>
+    <div id="fields"></div>
+    <label class="check"><input id="seconds" type="checkbox">我确认每行是按播放顺序保留的片段，CSV 前两列是起止秒数。</label>
+    <p class="error" id="error" role="alert"></p>
+    <div class="dialog-actions"><button class="button" id="clear">清空输入</button><button class="button primary" id="run">开始核对</button></div>
+  </div>
+</dialog>
+<dialog id="licenses"><div class="section-head"><h2>开源许可</h2><button class="square dismiss" aria-label="关闭许可"><svg class="icon"><use href="#close"/></svg></button></div><pre>{{LICENSES}}</pre></dialog>
+<noscript>本地核对需要启用 JavaScript。</noscript>
+<script>{{SCRIPT}}</script>
+</body>
+</html>
