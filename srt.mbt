@@ -5,7 +5,8 @@
 ///
 /// Each nonempty block needs a numeric identifier, a timing row and text.
 /// Timestamps use HH:MM:SS,mmm (a decimal point is also accepted). Hours
-/// may have more than two digits. Errors identify a one-based physical line.
+/// may have more than two digits. A complete timing row inside the text is
+/// treated as a broken cue boundary. Errors identify a one-based physical line.
 pub fn parse_srt(input : String) -> Array[Cue] raise InputError {
   let lines = input_lines(input).collect()
   let cues : Array[Cue] = []
@@ -27,12 +28,18 @@ pub fn parse_srt(input : String) -> Array[Cue] raise InputError {
       if lines[i].contains_char('\u0000') {
         raise InvalidInput(i + 1, "NUL in subtitle text")
       }
-      // A pasted cue without its blank separator would otherwise disappear
-      // into the preceding cue's body, causing a spurious missing-cue alert.
-      if i > first && lines[i].contains("-->") && srt_number_line(lines[i - 1]) {
+      // A pasted cue can lose both its separator and its identifier. Only
+      // reject a complete time range so arrows in ordinary dialogue survive.
+      if lines[i].contains("-->") {
         let timing = Some(srt_range(lines[i], i + 1)) catch { _ => None }
         if timing is Some(_) {
-          raise InvalidInput(i, "missing blank line before SRT identifier")
+          if i > first && srt_number_line(lines[i - 1]) {
+            raise InvalidInput(i, "missing blank line before SRT identifier")
+          }
+          raise InvalidInput(
+            i + 1,
+            "unexpected SRT timing row in text: expected a blank line and numeric identifier before it",
+          )
         }
       }
       i += 1

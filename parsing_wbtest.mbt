@@ -98,6 +98,27 @@ test "SRT: do not swallow a missing block delimiter as body text" {
 }
 
 ///|
+test "SRT: detect a second timing row even when the pasted cue lost its ID" {
+  let first = "1\n00:00:00,000 --> 00:00:01,000\n"
+  let orphan = "00:00:02,000 --> 00:00:03,000\nBye"
+  check_srt_error(first + "Hello\n" + orphan, 4)
+  check_srt_error(first + orphan, 3)
+  check_srt_error(first + "Hello\n2A\n" + orphan, 5)
+  check_srt_error(
+    "\uFEFF\r\n7\r\n00:00:00.000 --> 00:00:01.000\r\n第一句\r\n  00:00:02.000-->00:00:03.000  \r\n第二句",
+    5,
+  )
+}
+
+///|
+test "SRT: ordinary arrows in dialogue are still text" {
+  let text = "A --> B\n00:00:02,000 --> next step\n2\nleft --> right"
+  let cues = parse_srt("1\n00:00:00,000 --> 00:00:01,000\n" + text)
+  assert_eq(cues.length(), 1)
+  assert_eq(cues[0].text, text)
+}
+
+///|
 test "SRT: times must be complete and within minute and second bounds" {
   for
     invalid in [
