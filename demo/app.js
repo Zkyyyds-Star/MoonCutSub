@@ -292,16 +292,43 @@ for (const button of document.querySelectorAll('.dismiss')) {
   button.onclick = () => button.closest('dialog').close();
 }
 $('license').onclick = () => $('licenses').showModal();
-const pending = new Set();
-function error(message) { $('error').textContent = message; }
+const importFields = [];
+function error(message) {
+  const alert = $('error');
+  if (alert.textContent !== message) alert.textContent = message;
+}
+function updateImports() {
+  const errors = [];
+  for (const {text,open,reading,problem} of importFields) {
+    text.disabled = open.disabled = Boolean(reading);
+    text.setAttribute('aria-invalid',String(Boolean(problem)));
+    if (problem) errors.push(problem);
+  }
+  const busy = importFields.some(field => field.reading);
+  $('clear').disabled = busy;
+  $('run').disabled = busy || errors.length > 0;
+  error(errors.length ? errors.join(' ') + ' 已保留原内容，请重新选取文件或编辑对应的输入框。' : '');
+}
+function resetInputs(value) {
+  for (const field of importFields) {
+    field.reading = null;
+    field.problem = '';
+    field.text.value = value?.[field.key] ?? '';
+  }
+  $('seconds').checked = Boolean(value);
+  updateImports();
+}
 for (const [key,label] of Object.entries(inputs)) {
   const group = el('div','field'), head = el('div','file-head');
   const name = el('label','',label), open = el('button','','选取文件');
   const file = el('input'), text = el('textarea');
+  const field = {key,open,text,reading:null,problem:''};
+  importFields.push(field);
   file.type = 'file';
   file.accept = key === 'keep' ? '.csv,.txt' : '.srt,.txt';
   file.hidden = true;
   name.htmlFor = text.id = key;
+  text.setAttribute('aria-errormessage','error');
   text.spellcheck = false;
   text.autocomplete = 'off';
   text.placeholder = key === 'keep' ? 'Start,End,Name\n0,8,开场' : '1\n00:00:01,000 --> 00:00:03,000\n字幕正文';
@@ -309,25 +336,35 @@ for (const [key,label] of Object.entries(inputs)) {
   open.onclick = () => file.click();
   text.oninput = () => {
     if (key === 'keep') $('seconds').checked = false;
-    error('');
+    field.problem = '';
+    updateImports();
   };
   file.onchange = async () => {
     const input = file.files[0];
     if (!input) return;
     file.value = '';
-    text.value = '';
-    text.oninput();
-    pending.add(key);
-    text.disabled = open.disabled = $('clear').disabled = $('run').disabled = true;
-    try {
-      if (input.size > limit) throw Error('超过 2 MiB，请用命令行核对。');
-      text.value = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await input.arrayBuffer());
-    } catch (err) {
-      error(label + (input.size > limit ? err.message : ' 读取失败，请使用 UTF-8 文本。'));
-    } finally {
-      pending.delete(key);
-      text.disabled = open.disabled = false;
-      $('clear').disabled = $('run').disabled = pending.size > 0;
+    field.reading = input;
+    updateImports();
+    // An empty track is valid. Only replace the draft after a successful read.
+    let content, problem;
+    if (input.size > limit) {
+      problem = label + ' 超过 2 MiB，请用命令行核对。';
+    } else {
+      try {
+        content = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await input.arrayBuffer());
+      } catch {
+        problem = label + ' 读取失败，请确认文件可读且采用 UTF-8 编码。';
+      }
+    }
+    // The user may have closed and reopened the editor during the read.
+    if (field.reading !== input) return;
+    field.reading = null;
+    if (problem) {
+      field.problem = problem;
+      updateImports();
+    } else {
+      text.value = content;
+      text.oninput();
     }
   };
   head.append(name,open);
@@ -335,19 +372,16 @@ for (const [key,label] of Object.entries(inputs)) {
   $('fields').append(group);
 }
 $('open').onclick = () => {
-  if (!$('tol').reportValidity() || pending.size) return;
-  for (const key of Object.keys(inputs)) $(key).value = current[key];
-  $('seconds').checked = true;
-  error('');
+  if (!$('tol').reportValidity()) return;
+  resetInputs(current);
   editor.showModal();
 };
 $('clear').onclick = () => {
-  for (const key of Object.keys(inputs)) $(key).value = '';
-  $('seconds').checked = false;
-  error('');
+  resetInputs();
   $('source').focus();
 };
 $('run').onclick = () => {
+  if ($('run').disabled) return;
   if (!$('seconds').checked) return error('请确认保留清单的单位和顺序。');
   const value = {};
   for (const [key,label] of Object.entries(inputs)) {

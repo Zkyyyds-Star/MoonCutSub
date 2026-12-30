@@ -81,6 +81,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 var(--mono); m
 textarea { width:100%; resize:vertical; min-height:95px; height:290px; margin-top:8px; background:#f7f9f6; padding:12px; border:1px solid #cbd7d1; border-radius:8px; font:13px/1.6 var(--mono) }
 .check { gap:6px }
 .check input { accent-color:var(--accent); width:17px; height:17px; flex:none }
+textarea[aria-invalid="true"] { border-color:#ab3026; background:#fff6f4 }
 .error { color:#ab3026; margin:10px 0; overflow-wrap:anywhere }
 #rows>p { padding:25px }
 @media(max-width:850px) {

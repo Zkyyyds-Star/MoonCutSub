@@ -43,6 +43,7 @@ jobs:
       - name: Compare the offline engine with the CLI and generate the standalone demo
         run: |
           node scripts/check_browser.mjs
+          node scripts/check_imports.mjs
           node scripts/build_demo.mjs
           python scripts/bundle.py
       - name: Import the packaged library and run the README in a fresh module
@@ -71,6 +72,7 @@ jobs:
           moon build --target js --release
           node scripts/verify.mjs
           node scripts/check_browser.mjs
+          node scripts/check_imports.mjs
           node scripts/build_demo.mjs
           python scripts/bundle.py --tag "$GITHUB_REF_NAME"
       - name: Attach the HTML, offline bundle and checksums to the verified tag
