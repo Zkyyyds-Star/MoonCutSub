@@ -1,6 +1,6 @@
 # MoonCutSub
 
-[![CI](https://github.com/Zkyyyds-Star/MoonCutSub/actions/workflows/ci.yml/badge.svg)](https://github.com/Zkyyyds-Star/MoonCutSub/actions/workflows/ci.yml) · [离线演示](https://github.com/Zkyyyds-Star/MoonCutSub/releases/tag/v0.2.0) · [七组示例](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/examples/README.md) · [公共接口](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/pkg.generated.mbti) · [MIT](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/LICENSE)
+[![CI](https://github.com/Zkyyyds-Star/MoonCutSub/actions/workflows/ci.yml/badge.svg)](https://github.com/Zkyyyds-Star/MoonCutSub/actions/workflows/ci.yml) · [离线演示](https://github.com/Zkyyyds-Star/MoonCutSub/releases/tag/v0.2.1) · [七组示例](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/examples/README.md) · [公共接口](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/pkg.generated.mbti) · [MIT](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/LICENSE)
 
 **剪辑完成后，核对实际导出的 SRT 字幕。** 输入原片字幕、按播放顺序排列的保留片段清单和成片字幕。即使成片重新编号，也能查到原片哪句话在哪次播放中遗漏、错位或改了字。只读本地文本，无需提供视频和音频。
 
@@ -8,11 +8,13 @@ MoonCutSub is an offline MoonBit library, CLI and browser tool for checking expo
 
 ## 先试一次成片核对
 
-下载 [MoonCutSub.html](https://github.com/Zkyyyds-Star/MoonCutSub/releases/download/v0.2.0/MoonCutSub.html)，用新版 Chrome、Edge 或 Firefox 打开。程序和案例都在文件内，无需联网、登录或安装开发工具。若需要原始输入和命令行工具，可下载 [完整离线包](https://github.com/Zkyyyds-Star/MoonCutSub/releases/download/v0.2.0/MoonCutSub-offline.zip)。
+下载 [MoonCutSub.html](https://github.com/Zkyyyds-Star/MoonCutSub/releases/download/v0.2.1/MoonCutSub.html)，用新版 Chrome、Edge 或 Firefox 打开。程序和案例都在文件内，无需联网、登录或安装开发工具。若需要原始输入和命令行工具，可下载 [完整离线包](https://github.com/Zkyyyds-Star/MoonCutSub/releases/download/v0.2.1/MoonCutSub-offline.zip)。
 
 1. 默认展示一段 24 秒的虚构片场对话。选择 17 秒的「缺失」，查看原片第 21 条在清单第 4 行重播时应出现的位置。再选 20 秒的「复核」，对照原句的「云」和导出的「雾」。
 2. 点击「查看修正版」。40 毫秒容差下 7 条都匹配。把容差改为 0 并按回车，开场两句的 8 毫秒误差就会出现。
-3. 使用「导入或编辑」替换三份文本，确认保留清单的单位后开始核对。网页每份输入限 2 MiB。字幕正文只用于本机预览，下载的 JSON 包含时间和编号，不含正文。时间轴为概览，重叠或很短的条目请在明细中逐条查看。
+3. 使用「导入或编辑」替换三份文本，确认保留清单的单位后开始核对。时间轴为概览，重叠或很短的条目请在明细中逐条查看。
+
+网页要求每份文件为 UTF-8，大小不超过 2 MiB。导入失败时，输入框会保留原有内容。重新选择文件或直接编辑出错的输入框后，才能继续核对。需要检查空字幕轨时，可以主动清空对应的 SRT 文本。字幕正文只用于本机预览，下载的 JSON 包含时间和编号，不含正文。
 
 浏览器版和命令行版使用相同的 MoonBit 解析、投影、匹配和报告函数。[版本变化与演示步骤](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/RELEASE.md)中提供了从离线包运行验证的命令。
 
@@ -20,7 +22,7 @@ MoonCutSub is an offline MoonBit library, CLI and browser tool for checking expo
 
 原片第 7 条「等第一滴水落下。」出现在 16–18 秒。剪辑师把 15–25 秒的镜头连续用了两次，字幕应该分别出现在 1–3 秒和 11–13 秒。成片只有第一次的字幕。
 
-安装 [MoonBit 工具链](https://www.moonbitlang.com/download/) 和 Node.js 22.3 或更高版本。下面的命令在 Windows 和 Linux 的 CI 中用 Node.js 24 验证，无需安装 npm 依赖。
+安装 [MoonBit 工具链](https://www.moonbitlang.com/download/) 和 Node.js 22.3 或更高版本。v0.2.1 使用 `moonc v1.0.0-rc3` 和 Node.js 24 验证。可运行 `moon version --all` 查看编译器版本，无需安装 npm 依赖。
 
 ```sh
 git clone https://github.com/Zkyyyds-Star/MoonCutSub.git
@@ -86,7 +88,7 @@ node _build/js/release/build/cmd/main/main.js source.srt keep.csv edited.srt --s
 在自己的 MoonBit 模块根目录运行以下命令，安装 [Mooncakes 上的库](https://mooncakes.io/docs/Zkyyyds-Star/mooncutsub/)。如果只想运行命令行工具，按上面的步骤从仓库构建即可。
 
 ```sh
-moon add Zkyyyds-Star/mooncutsub@0.2.0
+moon add Zkyyyds-Star/mooncutsub@0.2.1
 ```
 
 以下示例只在测试文件中调用该库。在包的 `moon.pkg` 中加入以下测试依赖。常规业务代码使用时，去掉 `for "test"` 即可。
@@ -118,7 +120,7 @@ test "two uses of one cue" {
 2. 先按时间排序，检查两轨是否仅相差一个固定偏移。必须有至少两种不同文字，不能存在同时间同文的重复项。若整轨不能解释，先配对两侧唯一且时间文字完全相同的条目，再检查剩余部分是否整体偏移。
 3. 相邻字幕因取整产生交叠时，只有同文双方互为唯一主要候选才优先配对。交集必须严格超过双方各自时长的一半，其他交叠必须小于各自时长的一半。候选超过 8 个时跳过这一步。因此一条完整落在原句中的短拆句仍能阻止强行配对。
 4. 再配对双方互为唯一时间交叠候选的条目。两侧都没有交叠候选时，才用双方唯一的相同文字查找远处错位的句子。每条成片字幕最多用一次。容差只用于判定已经配对的结果。
-5. 文字比较合并连续空白。常用汉字之间、中文标点「，。！？；：、」与后续汉字之间的换行不引入空格。保留大小写、标点和显式词间空格。无法确定对应关系时列出候选。
+5. 比较文字时，连续的普通空格、制表符和换行通常合并成一个普通空格。常用汉字之间、中文标点「，。！？；：、」与后续汉字之间的换行不引入空格。大小写、标点和全角空格（U+3000）会保留。例如，句中两个全角空格改为一个会触发文字复核。无法确定对应关系时列出候选。
 
 适用范围为单个来源、单轨字幕、等速直接拼接。变速、转场叠化、多素材混剪和语音识别超出范围。整体平移和同文配对都是基于文本与时间的推断。报告无法证明字幕与实际语音一致，也不会自动覆盖字幕。
 
@@ -134,12 +136,13 @@ moon test --target js --deny-warn
 moon build --target js --release
 node scripts/verify.mjs
 node scripts/check_browser.mjs
+node scripts/check_imports.mjs
 node scripts/build_demo.mjs
 python scripts/bundle.py
 python scripts/check_package.py
 ```
 
-`check_browser.mjs` 比较浏览器接口和命令行的完整报告。`build_demo.mjs` 生成 `_build/MoonCutSub.html`，读取标准库所在的 `MOON_HOME`，默认取用户目录下的 `.moon`。`bundle.py` 生成 `_build/MoonCutSub-offline.zip` 并在临时目录解压重跑验证。
+`check_browser.mjs` 比较浏览器接口和命令行的完整报告。`check_imports.mjs` 检查文件导入失败后的提示、核对按钮状态和恢复流程。`build_demo.mjs` 生成 `_build/MoonCutSub.html`，读取标准库所在的 `MOON_HOME`，默认取用户目录下的 `.moon`。`bundle.py` 生成 `_build/MoonCutSub-offline.zip` 并在临时目录解压重跑验证。
 
 [独立导入测试](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/scripts/check_package.py) 使用 Python 3 标准库，将 `moon package` 生成的 ZIP 解压到临时工作区，另建一个消费者模块，在 Wasm GC 和 JS 上运行本页代码和七组示例。运行 `python scripts/check_package.py --registry` 可在另一个临时模块从 Mooncakes 安装相同版本，执行同一组测试。CLI 的文件访问限于 JS 入口，库只依赖 MoonBit 标准库。
 

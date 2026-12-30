@@ -1,3 +1,11 @@
+## 0.2.1 修复了什么
+
+在「导入或编辑」中选择超过 2 MiB、编码无效或无法读取的字幕文件时，旧版会清空文本。此时继续核对，可能把整轨字幕都报成缺失。
+
+现在，网页会保留原文并暂停核对。请重新选择文件，或直接修改提示中对应的输入框。需要检查空轨时，仍可主动清空字幕文本。保留片段 CSV 也采用同样的导入保护。
+
+本版还补充了空数字字段和全角空格的回归测试。MoonBit 公共接口、字幕匹配规则和 `mooncutsub/v1` 报告格式保持兼容。使用离线版的用户请重新下载 HTML 或完整离线包。
+
 ## 先试一次交付检查
 
 下载 **MoonCutSub.html**，用新版 Chrome、Edge 或 Firefox 打开。程序、七组样例和授权说明都在这一个文件里，可断网运行。无需安装开发环境。
@@ -15,11 +23,4 @@ node main.js examples/studio/source.srt examples/studio/keep.csv examples/studio
 
 [Mooncakes 软件包](https://mooncakes.io/docs/Zkyyyds-Star/mooncutsub/) · [用法与限制](https://github.com/Zkyyyds-Star/MoonCutSub#readme) · [示例结果](https://github.com/Zkyyyds-Star/MoonCutSub/blob/master/examples/README.md)
 
-## 0.2.0 的变化
-
-- 加入双轨时间轴、文字差异高亮、按结果筛选、本地文件导入和 JSON 导出。网页和命令行共用 MoonBit 核心库。
-- 先核实整轨平移，解决重播偏移恰好落在下一次播放位置的误判。相邻字幕时间取整时优先保留有充分重叠证据的同文对应关系。
-- 识别中文标点后的换行。遇到同时缺少分隔空行和编号的完整时间行，报告物理行号。
-- 新增片场交付、修正对照和整轨重播案例。保留 `mooncutsub/v1` 报告格式，导出不含字幕正文。
-
-工具只核对单来源、单轨等速剪辑的文本与时间，不读取音视频。需要人工判断改词、截断及歧义。示例是为复现问题创作的虚构内容。
+工具只核对单来源、单轨等速剪辑的文本与时间，不读取音视频。需要人工判断改词、截断及歧义。示例是为复现问题创作的虚构内容。上个版本的功能介绍见 [v0.2.0 发布说明](https://github.com/Zkyyyds-Star/MoonCutSub/releases/tag/v0.2.0)。

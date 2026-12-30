@@ -212,6 +212,25 @@ test "audit: wrap-only edits and display numbering do not matter" {
 }
 
 ///|
+test "audit: preserve the width and count of ideographic spaces" {
+  let original = [
+    line_at(0, 1000, "甲  \t乙"),
+    line_at(1000, 2000, "甲\u3000乙"),
+    line_at(2000, 3000, "甲\u3000\u3000乙"),
+  ]
+  let edited = [
+    line_at(0, 1000, "甲 乙"),
+    line_at(1000, 2000, "甲 乙"),
+    line_at(2000, 3000, "甲\u3000乙"),
+  ]
+  let report = audit(original, full_cut(), edited)
+  assert_eq(report.summary.matched, 1)
+  assert_eq(report.summary.review, 2)
+  assert_eq(report.findings[1].reason, "text_changed")
+  assert_eq(report.findings[2].reason, "text_changed")
+}
+
+///|
 test "audit: a Chinese line wrap is not an inserted word space" {
   let original = [line_at(100, 400, "等第一滴水落下。")]
   let wrapped = [line_at(100, 400, "等第一滴\n水落下。")]

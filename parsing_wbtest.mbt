@@ -192,6 +192,19 @@ test "CSV: a submillisecond range may collapse after rounding" {
 }
 
 ///|
+test "CSV: only the start column defaults missing seconds to zero" {
+  assert_eq(parse_cuts(",1")[0].start_ms, 0)
+  let empty = ""
+  let problem = try {
+    ignore(csv_millis(empty[:], 7))
+    None
+  } catch {
+    InvalidInput(line, why) => Some((line, why))
+  }
+  assert_eq(problem, Some((7, "missing seconds")))
+}
+
+///|
 test "CSV: a marker cannot imply an unknown duration" {
   for row in ["2,,chapter", "2,undefined,chapter", "2,", ",", "1"] {
     check_csv_error("Start,End\n\{row}", 2)
